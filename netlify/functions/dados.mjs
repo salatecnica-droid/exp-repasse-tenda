@@ -30,6 +30,7 @@ const COLUNAS = {
   protData: "Data protocolo",
   protRetorno: "Prazo de retorno",
   protAprovacao: "Data aprovação protocolo",
+  protTipo: "Tipo de processo", // 1 PROTOCOLO ou REANALISE (seleção no cartão de protocolo)
   protRetornoDoc: "Documento orgão", // arquivo devolvido pelo órgão: laudo de correção ou certificado de aprovação (opcional)
   // o protocolo usa também "Status Legal" e "Comprovante"; "Nº do Processo protocolo" nunca vai para o site
   // Nunca vão para o site (confidenciais/internos): "Nº Processo atual", "CNPJ", "O que fazer? (resumo)", "Notas"
@@ -272,9 +273,11 @@ export default async (req) => {
     const cPRet = colunaDe(props, COLUNAS.protRetorno, /^PRAZO DE RETORNO$/i);
     const cPAprov = colunaDe(props, COLUNAS.protAprovacao, /^DATA (DE )?APROVACAO (DO )?PROTOCOLO/i);
     const cPDoc = colunaDe(props, COLUNAS.protRetornoDoc, /^DOCUMENTO (DO )?ORGAO/i, /^DOCUMENTO$/i, /^RETORNO DO ORGAO/i, /LAUDO/i, /CERTIFICADO/i);
+    const cPTipo = colunaDe(props, COLUNAS.protTipo, /^TIPO (DE )?PROCESSO/i, /^TIPO (DE )?PROTOCOLO/i);
     const doProtocolo = (pg) => {
       const d = {
         status: texto(prop(pg, COLUNAS.legalStatus)),
+        tipo: cPTipo ? texto(prop(pg, cPTipo)) : null, // não conta como dado do protocolo (temDados)
         protocolo: cPData ? isoDe(prop(pg, cPData)) : null,
         retorno: cPRet ? isoDe(prop(pg, cPRet)) : null,
         aprovacao: cPAprov ? isoDe(prop(pg, cPAprov)) : null,
@@ -304,7 +307,7 @@ export default async (req) => {
       if (!prots.length) return geral;
       geral.protocolos = prots.length;
       // Histórico para o site: todos os protocolos, o mais recente primeiro (n = 1 é o mais antigo). Sem nº do processo
-      geral.historico = prots.map((x, i) => ({ n: prots.length - i, atual: i === 0, status: x.status, protocolo: x.protocolo,
+      geral.historico = prots.map((x, i) => ({ n: prots.length - i, atual: i === 0, status: x.status, tipo: x.tipo || null, protocolo: x.protocolo,
         retorno: x.retorno, aprovacao: x.aprovacao, comprovante: x.comprovante || null, retornoDoc: x.retornoDoc || null }));
       const atual = prots[0]; // o mais recente (pela Data protocolo; sem data, pela criação do cartão)
       if (!atual.temDados) return geral; // protocolo atual ainda vazio: datas do cartão geral, sem comprovante
@@ -343,7 +346,7 @@ export default async (req) => {
       }
       for (const lista of protocolosPorCartao.values()) lista.sort((a, b) => String(b.protocolo || b.criado).localeCompare(String(a.protocolo || a.criado)));
       const comDados = [...protocolosPorCartao.values()].filter((l) => l[0]?.temDados).length;
-      avisos.push(`Protocolos: ${lidos} cartões de protocolo encontrados em ${protocolosPorCartao.size} cartões de legalização; ${comDados} usam o protocolo mais recente. Relações da base com ela mesma: ${relProprias.join(", ") || "nenhuma"}.${!cPData ? ` Coluna "${COLUNAS.protData}" não encontrada.` : ""}`);
+      avisos.push(`Protocolos: ${lidos} cartões de protocolo encontrados em ${protocolosPorCartao.size} cartões de legalização; ${comDados} usam o protocolo mais recente. Relações da base com ela mesma: ${relProprias.join(", ") || "nenhuma"}.${!cPData ? ` Coluna "${COLUNAS.protData}" não encontrada.` : ""}${!cPTipo ? ` Coluna "${COLUNAS.protTipo}" não encontrada.` : ""}`);
     }
     const ehProtocolo = (pg) => idsProtocolo.has(pg.id) || /protocolo/i.test(titulo(pg)) || (!ehCoor(pg) && Object.values(pg.properties).some((p) => p.type === "relation" && /^(parent|item principal|item pai)/i.test(semAcento(Object.keys(pg.properties).find((k) => pg.properties[k] === p))) && p.relation.some((r) => naoCoor.has(r.id))));
     const projetos = new Map();
