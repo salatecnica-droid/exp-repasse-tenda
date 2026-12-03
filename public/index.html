@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Repasse Tenda · EXP BR</title>
 <link rel="icon" href="favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400..800&display=swap">
+<link rel="preload" href="sora-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* Fonte Sora hospedada no próprio site (SIL OFL 1.1, ver OFL-Sora.txt): mesma fonte na tela, nas prévias e no PDF exportado */
+@font-face{font-family:'Sora';font-style:normal;font-display:swap;font-weight:100 800;src:url(sora-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Sora';font-style:normal;font-display:swap;font-weight:100 800;src:url(sora-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* Layout: barra lateral escura fixa (marca + navegação) e conteúdo claro em páginas; cores da logo EXP (verde-limão e ciano) */
 :root{
   --night:#1F1F1F; --night-2:#282826; --night-line:#353532; --night-ink:#F8F6F2; --night-muted:#B9B6AE; /* Grafite e neutros do Brand Guidelines 2026 */
@@ -848,6 +849,44 @@ a.gn-row:hover .gn-txt b{text-decoration:underline;text-decoration-color:var(--c
 /* cartão de Legalização sem o quadro de datas: o histórico de protocolos é a visão principal */
 .bloco.legp > .legp-t{grid-row:2}
 .bloco.legp > .legp-d{grid-row:1 / span 2}
+/* ---------- Exportar PDF (relatório do projeto para o cliente) ---------- */
+.cabeca:has(.btn-pdf){display:grid;grid-template-columns:1fr auto;column-gap:20px;align-items:start}
+.cabeca:has(.btn-pdf) > :not(.btn-pdf){grid-column:1}
+.btn-pdf{grid-column:2;grid-row:1;align-self:center;display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:13px;font-weight:700;padding:10px 18px;border-radius:999px;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--line-2);white-space:nowrap}
+.btn-pdf svg{width:17px;height:17px}
+@media (hover:hover){.btn-pdf:hover{border-color:var(--ink)}}
+.btn-pdf:disabled{opacity:.55;cursor:progress}
+@media (max-width:700px){.cabeca:has(.btn-pdf){display:flex}.btn-pdf{align-self:flex-start;order:1}}
+#relatorio{display:none}
+.rel{container-type:inline-size;display:flex;flex-direction:column;gap:14px;color:var(--ink);font-size:13px}
+.rel-cab{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:18px;padding-bottom:14px;border-bottom:3px solid var(--lime)}
+.rel-cab .rel-exp{width:150px;height:auto}
+.rel-cab .rel-cli img{max-height:34px;max-width:190px;width:auto;object-fit:contain}
+.rel-cab .rel-cli .so-escuro{display:none}
+.rel-cab .rel-tt{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.rel-cab .rel-dt{text-align:right;font-size:11px;color:var(--muted);line-height:1.5}
+.rel-cab .rel-dt b{color:var(--ink);font-weight:700}
+.rel-sec{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+.rel-sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.rel .view{animation:none!important;gap:14px}
+.rel *,.rel *::before,.rel *::after{animation:none!important;transition:none!important}
+.rel .trilha,.rel .subabas,.rel .pager,.rel .btn-pdf,.rel .gn-ctrl > :not(.gn-leg){display:none!important}
+.rel .parte2 .cabeca{display:none}
+.rel .cabeca h1{font-size:30px}
+.rel .gn-scroll{overflow:visible}
+.rel .gn-hj{display:none}
+.rel-doc{font-size:12px;font-weight:600;color:var(--ink-2)}
+@media print{
+  body.imprimindo > :not(#relatorio){display:none!important}
+  body.imprimindo{background:#fff!important}
+  body.imprimindo #relatorio{display:block}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rel .card{box-shadow:none!important;break-inside:avoid}
+  .rel .card.pend,.rel .card.bloco{break-inside:auto}
+  .rel .card > header,.rel .gcab{break-after:avoid}
+  .rel .grupo,.rel .gn-row,.rel .dl,.rel .hp,.rel-cab{break-inside:avoid}
+  .rel .rel-sec,.rel h2{break-after:avoid}
+}
 </style>
 </head>
 <body>
@@ -870,6 +909,7 @@ a.gn-row:hover .gn-txt b{text-decoration:underline;text-decoration-color:var(--c
   <main class="content" id="conteudo"><p class="vazio">Carregando dados do Notion…</p></main>
 </div>
 </div>
+<div id="relatorio" aria-hidden="true"></div>
 <script>
 // ====== Cliente deste site (o mesmo código serve a todos os clientes da EXP) ======
 const CFG = {"id": "tenda", "nome": "Tenda", "titulo": "Repasse Tenda", "busca": "Buscar projeto…", "clientes": ["Tenda"], "analistas": false, "siglas": {"EX": "PE"}, "etapas": {"EP": "Estudo preliminar", "PL": "Projeto legal", "EX": "Projeto executivo", "LO": "Liberado para obra"}, "checklist": {"grupoDe": {"AP": "EP"}, "siglas": {"EP": "EP", "PB": "PB", "EX": "PE"}, "nomes": {"EP": "Estudo preliminar", "PB": "Projeto básico", "EX": "Projeto executivo", "PL": "Projeto legal"}}, "logos": "<span class=\"lg-cli um\"><img src=\"logo-tenda.png\" alt=\"Tenda\"></span>", "corLinha": "#ED1D26", "linhas": [], "sobre": {"fundo": "skyline-fundo.jpg", "predio": "skyline-recorte.webp", "pos": "57% center", "alt": "Skyline com empreendimentos projetados pela EXP"}, "dna": "Tenda", "fluxo": ["EP", "PL", "EX", "LO"], "etapaAlias": {"AP": "EX", "PB": "EX", "PE": "EX", "LIBERADO": "LO", "LIBERADO PARA OBRA": "LO"}, "posEtapa": {"PL": 1, "LO": 4}, "soIncendioSoPL": true, "focoLegal": true, "legal": ["INC"], "abaLegal": true, "legalCoord": ["INC"], "legalCompleto": true};
@@ -1366,7 +1406,7 @@ function pgProjetoLegal(p) {
   return `<section class="view">
 <nav class="trilha" aria-label="Você está em">${acesso === "gestao" ? `<a href="#legalizacao">Legalização</a><span>›</span>` : ""}<span>Projeto legal de Incêndio</span></nav>
 <header class="cabeca">
-  <h1>${nomeHtml(p)}</h1>
+  <h1>${nomeHtml(p)}</h1>${btnPdf(p)}
   <div class="meta">${linhaTag(p)}<span>Legalização ${l ? pill(stLegal(l.status)) : '<span class="pill o">Sem cartão</span>'}</span><span>Etapa ${etq(p.etapa)} <b>${esc(etapa(p.etapa).nome)}</b></span></div>
 </header>
 <div class="card fluxo" aria-label="Fluxo de etapas" style="--n:${FL.length}">${passos}</div>
@@ -1413,7 +1453,7 @@ function pgProjeto(p, sub) {
   return `<section class="view">
 <nav class="trilha" aria-label="Você está em">${acesso === "gestao" ? `<a href="#${grupoProj(p)}">${nomeGrupo(p)}</a><span>›</span>` : ""}${COM_ANA ? `<a href="#a-${an.id}">${esc(an.nome)}</a><span>›</span>` : ""}<span>${lg ? "Projeto legal de Incêndio" : "Projeto"}</span></nav>
 <header class="cabeca">
-  <h1>${nomeHtml(p)}</h1>
+  <h1>${nomeHtml(p)}</h1>${btnPdf(p)}
   <div class="meta">${linhaTag(p)}${COM_ANA ? `<span>Analista <a href="#a-${an.id}" style="font-weight:700">${esc(an.nome)}</a></span>` : ""}<span>Status geral ${pill(stDisc(p.status))}</span><span>Etapa global ${etq(p.etapa)} <b>${esc(etapa(p.etapa).nome)}</b></span></div>
 </header>
 ${subAbas(slug(p), sub, lg ? "Legalização" : "")}
@@ -1826,8 +1866,8 @@ try { const q0 = localStorage.getItem("quem-repasse"); if (CFG.analistas && q0 &
 const ZOOM = { quinzena: ["Quinzena", 36], mes: ["Mês", 18], trimestre: ["Trimestre", 7] };
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const tms = (iso) => Date.parse(iso + "T12:00:00Z");
-function gantt(projs, umProjeto, comFiltro) {
-  const hoje = hojeISO(), px = ZOOM[ganttZoom][1];
+function gantt(projs, umProjeto, comFiltro, largura) { // largura: ajusta a escala para caber nessa largura (relatório em PDF)
+  const hoje = hojeISO(); let px = ZOOM[ganttZoom][1];
   // Geral: uma barra por projeto (linha COOR). No projeto: a etapa global e uma barra por disciplina
   let itens = umProjeto
     ? [...(projs[0].cronograma || []).map((c) => ({ ...c, k: norm(c.etapa), p: projs[0], rot: "Projeto · etapa global" })),
@@ -1844,14 +1884,16 @@ function gantt(projs, umProjeto, comFiltro) {
   let ini = Math.min(...base.map((c) => tms(c.inicio)), tms(hoje)) - 7 * 864e5;
   ini -= ((new Date(ini).getUTCDay() + 6) % 7) * 864e5; // começa numa segunda-feira
   const fim = Math.max(...base.map((c) => tms(c.fim)), tms(hoje)) + 28 * 864e5;
-  const dias = Math.round((fim - ini) / 864e5), W = Math.round(dias * px), x = (iso) => Math.round((tms(iso) - ini) / 864e5 * px);
+  const dias = Math.round((fim - ini) / 864e5);
+  if (largura) px = largura / dias;
+  const W = Math.round(dias * px), x = (iso) => Math.round((tms(iso) - ini) / 864e5 * px);
   const meses = [], semanas = [];
   for (let i = 0; i < dias; i++) {
     const dt = new Date(ini + i * 864e5), X = Math.round(i * px);
     if (dt.getUTCDate() === 1 || (i === 0 && (new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 1)) - dt) / 864e5 * px > 70)) meses.push(`<span style="left:${X}px">${MESES[dt.getUTCMonth()]} ${dt.getUTCFullYear()}</span>`);
     if (dt.getUTCDay() === 1 && 7 * px >= 45) semanas.push(`<span style="left:${X}px">${String(dt.getUTCDate()).padStart(2, "0")}/${String(dt.getUTCMonth() + 1).padStart(2, "0")}</span>`);
   }
-  const fundo = `background-image:repeating-linear-gradient(90deg,var(--gn-linha) 0 1px,transparent 1px ${7 * px}px)${ganttZoom !== "trimestre" ? `,repeating-linear-gradient(90deg,transparent 0 ${5 * px}px,var(--gn-fds) ${5 * px}px ${7 * px}px)` : ""}`;
+  const fundo = `background-image:repeating-linear-gradient(90deg,var(--gn-linha) 0 1px,transparent 1px ${7 * px}px)${px >= 10 ? `,repeating-linear-gradient(90deg,transparent 0 ${5 * px}px,var(--gn-fds) ${5 * px}px ${7 * px}px)` : ""}`;
   const linhas = itens.map((i) => {
     const e = estado(i), w = Math.max(x(i.fim) - x(i.inicio) + px, 6);
     const nome = esc(umProjeto ? i.rot : i.p.nome);
@@ -1927,6 +1969,52 @@ function marcarAtual() {
   $$("#nav a").forEach((a) => ((a.dataset.r && a.dataset.r === r.id) || (a.dataset.aba && a.dataset.aba === r.sec) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
   $("#nav a[aria-current]")?.scrollIntoView({ block: "nearest" });
 }
+
+// ====== Exportar PDF: relatório do projeto (Coordenação + Indicadores) pela impressão do navegador ======
+const icoPdf = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M12 11v6"/><path d="m9 14 3 3 3-3"/></svg>`;
+const btnPdf = (p) => `<button type="button" class="btn-pdf" data-pdf="${slug(p)}" title="Gerar o relatório deste projeto em PDF">${icoPdf}<span>Exportar PDF</span></button>`;
+const LARG_PDF = 680; // largura útil do A4 retrato em px de tela (margens de 12 mm)
+function relatorioProjeto(p) {
+  const lg = ehLegal(p), hoje = new Date();
+  const emitido = `${hoje.toLocaleDateString("pt-BR")} às ${hoje.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  const z = ganttZoom; ganttZoom = "mes";
+  let coord = lg ? pgProjetoLegal(p) : pgProjeto(p, ""), ind = "";
+  if (!lg) ind = `${blocoGraficosProjeto(p).replace("Passe o mouse (ou toque) nas barras para ver os nomes.", "Quantidade de disciplinas e de processos de legalização em cada status.")}
+<section class="card gcard"><div class="gcab"><h2 class="t">Cronograma do projeto</h2><p class="nota">Etapa global do projeto e cada disciplina, pela data de início adotada e pela data de entrega.</p></div>${gantt([p], true, false, LARG_PDF - 48)}</section>`;
+  ganttZoom = z;
+  return `<article class="rel">
+<header class="rel-cab"><img class="rel-exp" src="logo-exp-tagline.png" alt="EXP BR · Projete com experts."><div><p class="rel-tt">Relatório do projeto · ${esc(CFG.nome)}</p></div><div class="rel-dt">${CFG.logos ? `<span class="rel-cli">${CFG.logos}</span><br>` : ""}Dados de <b>${carimbo()}</b><br>Emitido em ${emitido}</div></header>
+<p class="rel-sec">01 / ${lg ? "Legalização" : "Coordenação"}</p>
+${coord}
+${ind ? `<p class="rel-sec">02 / Indicadores</p><div class="parte2 view">${ind}</div>` : ""}
+</article>`;
+}
+let pdfRestaura = null;
+async function exportarPDF(id, botao) {
+  const p = base().find((x) => slug(x) === id); if (!p) return;
+  if (botao) botao.disabled = true;
+  const raiz = document.documentElement, tema = raiz.dataset.theme, titulo = document.title;
+  raiz.dataset.theme = "light"; // o PDF sai sempre no tema claro
+  const el = $("#relatorio");
+  el.innerHTML = relatorioProjeto(p);
+  el.querySelectorAll(".btn-comp").forEach((b) => { b.outerHTML = '<span class="rel-doc">Disponível no site</span>'; });
+  el.querySelectorAll(".gn-txt").forEach((t) => { t.style.left = t.dataset.x + "px"; });
+  const nomeArq = `${CFG.titulo} - ${rotulo(p).join(" ")} - ${new Date().toLocaleDateString("pt-BR").replace(/\//g, "-")}`.replace(/[\\/:*?"<>|#&']/g, "");
+  let pg = document.getElementById("pdfPagina"); if (!pg) { pg = document.createElement("style"); pg.id = "pdfPagina"; document.head.appendChild(pg); }
+  const q = (t) => `"${String(t).replace(/["\\]/g, "")}"`;
+  pg.textContent = `@page{size:A4;margin:12mm 12mm 14mm;@bottom-left{content:${q(rotulo(p).join(" · ") + " · EXP BR · expbrasil.com")};font:600 8pt Sora,system-ui,sans-serif;color:#5C5A55}@bottom-right{content:"Página " counter(page) " de " counter(pages);font:600 8pt Sora,system-ui,sans-serif;color:#5C5A55}}`;
+  document.body.classList.add("imprimindo");
+  document.title = nomeArq;
+  pdfRestaura = () => { document.body.classList.remove("imprimindo"); el.innerHTML = ""; if (tema) raiz.dataset.theme = tema; else delete raiz.dataset.theme; document.title = titulo; if (botao) botao.disabled = false; pdfRestaura = null; };
+  try { await Promise.all([400, 600, 700, 800].map((w) => document.fonts.load(`${w} 16px Sora`, "Ação"))); await document.fonts.ready; } catch (e) {} // garante a Sora carregada antes de imprimir
+  const imgs = [...el.querySelectorAll("img")].map((i) => i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; }));
+  await Promise.race([Promise.all(imgs), new Promise((ok) => setTimeout(ok, 3000))]);
+  addEventListener("afterprint", () => setTimeout(() => pdfRestaura && pdfRestaura(), 300), { once: true });
+  window.print();
+  // Navegadores em que a impressão não bloqueia (iPhone) ou é recusada: restaura no próximo toque na página
+  setTimeout(() => { if (pdfRestaura) addEventListener("pointerdown", () => pdfRestaura && pdfRestaura(), { once: true, capture: true }); }, 600);
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-pdf]"); if (b) exportarPDF(b.dataset.pdf, b); });
 
 // ====== Rotas ======
 function rota() {
