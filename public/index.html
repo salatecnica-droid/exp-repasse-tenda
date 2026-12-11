@@ -1052,7 +1052,10 @@ const ehLegal = (p) => !!CFG.abaLegal && soIncendio(p);
 const grupoProj = (p) => (ehLegal(p) ? "legalizacao" : "coordenacao");
 const nomeGrupo = (p) => (ehLegal(p) ? "Legalização" : "Coordenação");
 const projsCoord = () => base().filter((p) => !ehLegal(p));
-const projsLegal = () => base().filter(ehLegal);
+// Damas Ville 01 e 02 aparecem nas duas frentes: mantêm a página, as etapas, as disciplinas e os indicadores da Coordenação e também entram na lista da Legalização
+const EM_AMBAS = /^DAMAS\s*VILLE\s*0?[12]\b/;
+const naLegal = (p) => ehLegal(p) || (!!CFG.abaLegal && EM_AMBAS.test(norm(p.nome).replace(/\s+/g, " ")));
+const projsLegal = () => base().filter(naLegal);
 // Status legal do Incêndio, como chave (APROVADO, PROTOCOLADO...) para contar e filtrar
 const legKey = (s) => { const k = norm(s), kk = LEGAL_ALIAS[k] || k; return LEGAL[kk] ? kk : "OUTRO"; };
 const LEG_ORD = LEG_ORD_CFG || ["EM PRODUCAO", "AGUARDANDO", "PROTOCOLADO", "APROVADO", "PARADO", "NAO SE APLICA", "OUTRO"];
@@ -1148,7 +1151,7 @@ function blocoProximas(projs, comAnalista) {
 // ====== Páginas ======
 function pgGeral(a) {
   const doGrupo = base().filter((p) => (!a || p.analista === a.id) && !ehLegal(p));
-  const nLegal = a ? 0 : projsLegal().length;
+  const nLegal = a ? 0 : base().filter(ehLegal).length;
   const GL = GRUPOS_LEGAL_COORD;
   const quando = new Date(DADOS.atualizado || Date.now());
   const carimbo = `${quando.toLocaleDateString("pt-BR")} às ${quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
@@ -1235,7 +1238,7 @@ function pgLegal() {
   const filtroTxt = filtrando ? `<p class="nota">Mostrando ${lista.length} de ${todos.length} projetos${filtroLeg !== "all" ? ` com legalização ${rotLeg(filtroLeg).toLowerCase()}` : ""}${filtro !== "all" ? ` em ${ETAPAS[filtro].nome}` : ""}. <a href="#" id="limpar">Mostrar todos</a></p>` : "";
   const nCoord = projsCoord().length;
   return `<section class="view">
-${cabMin(`Legalização · ${todos.length} projeto${todos.length === 1 ? "" : "s"} só de Incêndio`, "Legalização")}
+${cabMin(`Legalização · ${todos.length} projeto${todos.length === 1 ? "" : "s"}`, "Legalização")}
 ${nCoord ? `<p class="nota ponte">${icoCoord}<span>${nCoord} projeto${nCoord === 1 ? "" : "s"} com várias disciplinas fica${nCoord === 1 ? "" : "m"} na aba <a href="#coordenacao">Coordenação</a>.</span></p>` : ""}
 <div class="etapas lgt" style="grid-template-columns:repeat(${Math.min(ks.length, 6)},minmax(0,1fr))" role="group" aria-label="Projetos por status da legalização">${tiles}</div>
 <section style="display:flex;flex-direction:column;gap:14px">
@@ -1468,6 +1471,7 @@ ${(() => {
   const cLeg = `<section class="card bloco"><header><h2 class="t">Legalização</h2></header>${legais}</section>`;
   return lg ? `<div class="duas lg">${cLeg}${cDisc}</div>` : `<div class="duas">${cDisc}${cLeg}</div>`; // só Incêndio: a legalização vem primeiro
 })()}
+${blocoHistorico(p, legInc(p))}
 <section class="card pend"><header><div><h2 class="t">Pendências por etapa</h2><p>${prox}</p></div>${resumo}</header>
   ${blocosPend}
   ${!pend.length ? `<p class="liberado">${check("#DDDB00", 22)}${fim ? "Projeto finalizado: o Incêndio foi aprovado." : "Sem pendências: projeto liberado para a próxima etapa."}</p>` : ""}
@@ -1686,7 +1690,7 @@ function acao(a) {
   if (tipo === "resumo" || tipo === "resumo-ana") { const l = doAna(ana && ana.id), eu = porQuem();
     const et = FLUXO.map((k) => [k, l.filter((x) => norm(x.etapa) === k).length]).filter(([, n]) => n).map(([k, n]) => `${n} em ${sig(k)}`).join(", ");
     const at = pontosAtencao(l).length, pr = proximas(l).filter((it) => diaN(it.d.entrega) >= 0).length;
-    const nl = CFG.abaLegal ? l.filter(ehLegal).length : 0, sep = nl ? ` São ${l.length - nl} em <a href="#coordenacao">Coordenação</a> (várias disciplinas) e ${nl} em <a href="#legalizacao">Legalização</a> (só Incêndio).` : "";
+    const nl = CFG.abaLegal ? l.filter(naLegal).length : 0, nc = l.filter((p) => !ehLegal(p)).length, sep = nl ? ` São ${nc} em <a href="#coordenacao">Coordenação</a> e ${nl} em <a href="#legalizacao">Legalização</a>.` : "";
     return [`${ana ? `<b>${esc(ana.nome)}</b> tem` : "Ao todo, são"} <b>${l.length} projetos</b>${et ? ` (${et})` : ""}.${sep}<br>${pr} entrega${pr === 1 ? "" : "s"} nas próximas 2 semanas e ${at} ponto${at === 1 ? "" : "s"} com data já passada.`,
       [!ana && eu ? [`Resumo dos projetos de ${eu.nome}`, "resumo-ana:" + eu.id] : null, ["O que está atrasado?", ana ? "atrasos-ana:" + ana.id : "atrasos"], ["Próximas entregas", ana ? "entregas-ana:" + ana.id : "entregas"], voltar].filter(Boolean)]; }
   if (tipo === "atrasos" || tipo === "atrasos-ana") { const it = pontosAtencao(doAna(ana && ana.id)), quemTxt = ana ? ` de ${esc(ana.nome)}` : "";
@@ -1696,11 +1700,11 @@ function acao(a) {
     return [l.length ? `Próximas entregas${quemTxt} (2 semanas):<br>${l.slice(0, 8).map(({ p, d }) => `• ${data(d.entrega).slice(0, 5)} · ${lnk(p)} · ${esc(disc(d.sigla).nome)}`).join("<br>")}${l.length > 8 ? `<br>e mais ${l.length - 8}.` : ""}` : `Nenhuma entrega${quemTxt} nas próximas 2 semanas.`,
       ana || !COM_ANA ? [voltar] : [["Só de um analista", "entregas-escolher"], voltar]]; }
   if (tipo === "entregas-escolher") return ["De qual analista?", ANAS.filter((x) => ps.some((p) => p.analista === x.id)).map((x) => [x.nome, "entregas-ana:" + x.id])];
-  if (tipo === "legal" && CFG.abaLegal) { const lp = ps.filter(ehLegal), c = contLegal(lp);
+  if (tipo === "legal" && CFG.abaLegal) { const lp = ps.filter(naLegal), c = contLegal(lp);
     const e = LEG_ORD.concat(["SEM"]).filter((k) => c[k]).map((k) => `• ${esc(rotLeg(k))}: ${c[k]}`).join("<br>");
     const pr = lp.map((p) => ({ p, l: legInc(p) })).filter(({ l }) => l && legKey(l.status) === "PROTOCOLADO" && l.retorno && diaN(l.retorno) >= 0).sort((a, b) => a.l.retorno.localeCompare(b.l.retorno))[0];
-    const coordInc = ps.filter((p) => !ehLegal(p) && legInc(p)).length;
-    return [lp.length ? `Legalização de Incêndio (${lp.length} projeto${lp.length > 1 ? "s" : ""} só de Incêndio):<br>${e}${pr ? `<br>Próximo retorno previsto: ${lnk(pr.p)} em ${data(pr.l.retorno)}.` : ""}${coordInc ? `<br>A legalização dos projetos com várias disciplinas aparece na <a href="#coordenacao">Coordenação</a>.` : ""}` : "Ainda não há projetos só de Incêndio.",
+    const coordInc = ps.filter((p) => !naLegal(p) && legInc(p)).length;
+    return [lp.length ? `Legalização de Incêndio (${lp.length} projeto${lp.length > 1 ? "s" : ""}):<br>${e}${pr ? `<br>Próximo retorno previsto: ${lnk(pr.p)} em ${data(pr.l.retorno)}.` : ""}${coordInc ? `<br>A legalização dos projetos com várias disciplinas aparece na <a href="#coordenacao">Coordenação</a>.` : ""}` : "Ainda não há projetos só de Incêndio.",
       [["Abrir a aba Legalização", "abrir:legalizacao"], ["Ver indicadores da legalização", "abrir:indicadores/legalizacao"], voltar]]; }
   if (tipo === "legal") { const cont = {}, tipos = new Set(); ps.forEach((x) => legaisGraf(x).forEach(({ nome, l }) => { tipos.add(nome); const k = stLegal(l.status)[0]; cont[k] = (cont[k] || 0) + 1; }));
     const e = Object.entries(cont).sort((a, b) => b[1] - a[1]), tl = [...tipos], tTxt = tl.length > 1 ? tl.slice(0, -1).join(", ") + " e " + tl.at(-1) : tl[0];
@@ -1784,8 +1788,8 @@ function pgInicio() {
   ${selo()}
 </header>
 ${escolha}
-${CFG.abaLegal ? `<div class="kpis4">${kpi(ps.filter((p) => !ehLegal(p)).length, "projetos em coordenação", "várias disciplinas")}${kpi(ps.filter(ehLegal).length, "projetos de legalização", "Incêndio")}${kpi(futuras.length, "entregas nas próximas 2 semanas")}${kpi(atrasadas.length, "entregas atrasadas", "data prevista já passou")}</div>
-<div class="rs-duas">${cardResumoCoord(ps.filter((p) => !ehLegal(p)))}${cardResumoLegal(ps.filter(ehLegal))}</div>
+${CFG.abaLegal ? `<div class="kpis4">${kpi(ps.filter((p) => !ehLegal(p)).length, "projetos em coordenação", "várias disciplinas")}${kpi(ps.filter(naLegal).length, "projetos de legalização", "Incêndio")}${kpi(futuras.length, "entregas nas próximas 2 semanas")}${kpi(atrasadas.length, "entregas atrasadas", "data prevista já passou")}</div>
+<div class="rs-duas">${cardResumoCoord(ps.filter((p) => !ehLegal(p)))}${cardResumoLegal(ps.filter(naLegal))}</div>
 <div class="atalhos dois">
   ${atalho("#indicadores", icoInd, "Indicadores", "Cronograma de produção e gráficos, separados por Coordenação e Legalização")}
   ${atalho("#sobre", icoSobre, "Sobre a EXP", "Quem somos e como trabalhamos")}
@@ -1820,7 +1824,7 @@ function cardResumoLegal(ps) {
   const c = contLegal(ps), ks = LEG_ORD.concat(["SEM"]).filter((k) => c[k]);
   const barra = ks.map((k) => `<i style="flex:${c[k]};background:${corLeg(k)}" data-tip="${esc(`${rotLeg(k)}: ${c[k]}`)}"></i>`).join("");
   const pr = ps.map((p) => ({ p, l: legInc(p) })).filter(({ l }) => l && legKey(l.status) === "PROTOCOLADO" && l.retorno && diaN(l.retorno) >= 0).sort((a, b) => a.l.retorno.localeCompare(b.l.retorno))[0];
-  return `<a class="card rs" href="#legalizacao"><div class="rs-h"><span class="ai">${icoLegal}</span><div><p class="eyebrow">Projetos só de Incêndio</p><h2 class="t">Legalização</h2></div><b class="num rs-n">${ps.length}</b></div>
+  return `<a class="card rs" href="#legalizacao"><div class="rs-h"><span class="ai">${icoLegal}</span><div><p class="eyebrow">Incêndio</p><h2 class="t">Legalização</h2></div><b class="num rs-n">${ps.length}</b></div>
   <p class="rs-d">Projeto legal de Incêndio, do desenvolvimento ao protocolo e à aprovação no órgão.</p>
   <div class="rs-st">${ks.map((k) => `<span>${pill(LEGAL[k] || [rotLeg(k)])}<b class="num">${c[k]}</b></span>`).join("")}</div>
   ${ps.length ? `<div class="rs-bar"><span class="b">${barra}</span><small>${pr ? `Próximo retorno: <b>${esc(pr.p.nome)}</b> em ${data(pr.l.retorno).slice(0, 5)}` : `<b class="num">${c.APROVADO || 0}/${ps.length}</b> aprovados`}</small></div>` : ""}
@@ -1831,7 +1835,7 @@ function cardResumoLegal(ps) {
 function pgIndicadores(a, vista) {
   const legal = !a && CFG.abaLegal && vista === "legalizacao";
   const sep = !a && CFG.abaLegal;
-  const ps = base().filter((p) => (!a || p.analista === a.id) && visivel(p) && (!sep || ehLegal(p) === legal));
+  const ps = base().filter((p) => (!a || p.analista === a.id) && visivel(p) && (!sep || (legal ? naLegal(p) : !ehLegal(p))));
   const nC = sep ? projsCoord().filter(visivel).length : 0, nL = sep ? projsLegal().filter(visivel).length : 0;
   const seg = sep ? `<nav class="seg" aria-label="Indicadores de"><a href="#indicadores"${legal ? "" : ' aria-current="page"'}>${icoCoord}Coordenação <small class="num">${nC}</small></a><a href="#indicadores/legalizacao"${legal ? ' aria-current="page"' : ""}>${icoLegal}Legalização <small class="num">${nL}</small></a></nav>` : "";
   const cab = a ? `<nav class="trilha" aria-label="Você está em"><a href="#coordenacao">Coordenação</a><span>›</span><span>Analistas</span></nav>
@@ -1845,7 +1849,7 @@ ${legal ? blocoGraficosLegal(ps) : blocoGraficos(ps)}
 }
 // Indicadores da Legalização: quantos projetos em cada status (legal e do projeto de Incêndio)
 function blocoGraficosLegal(ps) {
-  if (!ps.length) return '<p class="vazio">Nenhum projeto só de Incêndio com esse filtro.</p>';
+  if (!ps.length) return '<p class="vazio">Nenhum projeto com esse filtro.</p>';
   const c = contLegal(ps), ks = LEG_ORD.concat(["SEM"]).filter((k) => c[k]);
   const max = Math.max(1, ...ks.map((k) => c[k]));
   const nomes = (k) => ps.filter((p) => kLegal(p) === k).map((p) => p.nome).join(", ");
@@ -1957,7 +1961,7 @@ function montarMenu() {
 ${(() => {
   const nPl = (n) => `${n} projeto${n === 1 ? "" : "s"}`;
   if (!CFG.abaLegal || COM_ANA) return `<h3><span>${!COM_ANA ? "Projetos" : acesso === "gestao" ? "Analistas" : "Meus projetos"}</span><span class="num">${nPl(lista.length)}</span></h3><ul>${pastas || '<li class="empty">Nenhum projeto encontrado.</li>'}</ul>`;
-  const lc = lista.filter((p) => !ehLegal(p)), ll = lista.filter(ehLegal);
+  const lc = lista.filter((p) => !ehLegal(p)), ll = lista.filter(naLegal);
   return `<h3><a href="#coordenacao" class="h3a">Coordenação</a><span class="num">${nPl(lc.length)}</span></h3><ul>${pastas || '<li class="empty">Nenhum projeto encontrado.</li>'}</ul>
 <h3><a href="#legalizacao" class="h3a">Legalização</a><span class="num">${nPl(ll.length)}</span></h3><ul>${ll.map(item).join("") || '<li class="empty">Nenhum projeto encontrado.</li>'}</ul>`;
 })()}
