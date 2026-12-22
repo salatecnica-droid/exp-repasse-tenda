@@ -1959,10 +1959,10 @@ function montarMenu() {
   if (r.p) abertas.add(r.p.analista); if (r.a) abertas.add(r.a.id); if (quem() && quem() !== "todos" && !montarMenu.feito) { abertas.add(quem()); montarMenu.feito = true; } if (acesso !== "gestao") abertas.add(acesso);
   const item = (p, e = p.etapa) => `<li><a href="#${slug(p)}" data-r="${slug(p)}"><span class="nm"><span class="pn">${esc(rotulo(p).join(" · "))}</span><small>${[subProj(p, false), esc(etapa(e).nome)].filter(Boolean).join(" · ")}</small></span><em class="tag" style="background:${etapa(e).cor}">${esc(sig(norm(e)) || "—")}</em></a></li>`;
   const ids = [...new Set(base().map((p) => p.analista))];
-  const pastas = !COM_ANA ? lista.filter((p) => !CFG.abaLegal || !ehLegal(p)).map(item).join("") : ANAS.filter((a) => ids.includes(a.id)).map((a) => {
+  const pastas = !COM_ANA ? lista.filter((p) => !CFG.abaLegal || !ehLegal(p)).map((p) => item(p)).join("") : ANAS.filter((a) => ids.includes(a.id)).map((a) => {
     const ps = lista.filter((p) => p.analista === a.id); if (!ps.length) return "";
     const aberta = abertas.has(a.id) || !!busca;
-    return `<li class="pasta${aberta ? " aberta" : ""}"><div class="pasta-h"><a href="#a-${a.id}" data-r="a-${a.id}">${icoPasta}<span class="nm"><span>${esc(a.nome)}</span></span><em class="cont num">${ps.length}</em></a><button data-pasta="${a.id}" aria-expanded="${aberta}" aria-label="${aberta ? "Fechar" : "Abrir"} a pasta de ${esc(a.nome)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>${aberta ? `<ul class="sub">${ps.map(item).join("")}</ul>` : ""}</li>`;
+    return `<li class="pasta${aberta ? " aberta" : ""}"><div class="pasta-h"><a href="#a-${a.id}" data-r="a-${a.id}">${icoPasta}<span class="nm"><span>${esc(a.nome)}</span></span><em class="cont num">${ps.length}</em></a><button data-pasta="${a.id}" aria-expanded="${aberta}" aria-label="${aberta ? "Fechar" : "Abrir"} a pasta de ${esc(a.nome)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>${aberta ? `<ul class="sub">${ps.map((p) => item(p)).join("")}</ul>` : ""}</li>`;
   }).join("");
   $("#nav").innerHTML = `<ul class="abas">${ABAS.map(([id, t, i]) => `<li><a class="aba" href="#${id}" data-aba="${id}">${i}<span class="nm"><span>${t}</span></span></a></li>`).join("")}</ul><div class="sep-abas"></div>
 ${(() => {
