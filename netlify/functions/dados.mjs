@@ -260,6 +260,26 @@ export default async (req) => {
     const cIni = colunaDe(props, COLUNAS.inicio, /INICIO ADOTAD/i, /DATA DE INICIO/i, /^INICIO/i);
     const cFim = colunaDe(props, COLUNAS.fim, /^PROXIMA ENTREGA/i, /^DATA FINAL ADOTADA/i, /^DATA DE ENTREGA/i, /^DATA (DE )?FIM/i);
     const cLinha = colunaDe(props, COLUNAS.linha, /LINHA/i);
+    // Linha de produto: aceita texto, seleção, rollup ou relação com a base de linhas.
+    // Na relação, a API só devolve o ID: o nome vem do título de cada página relacionada (uma leitura por linha).
+    const nomeLinha = new Map();
+    if (cLinha && props[cLinha].type === "relation") {
+      const ids = [...new Set(linhas.flatMap((pg) => (pg.properties[cLinha]?.relation || []).map((r) => r.id)))];
+      let falhas = 0;
+      for (let i = 0; i < ids.length; i += 3) {
+        const lote = await Promise.all(ids.slice(i, i + 3).map((id) => notion(`/v1/pages/${id}`).catch(() => null)));
+        lote.forEach((pg, j) => { if (pg && pg.properties) nomeLinha.set(ids[i + j], titulo(pg)); else falhas++; });
+      }
+      avisos.push(falhas
+        ? `Linha de produto (relação): ${falhas} de ${ids.length} linhas não puderam ser lidas. Compartilhe a base de linhas de produto com a integração do repasse (••• → Conexões).`
+        : `Linha de produto lida pela relação: ${ids.length} linha(s)${ids.length ? ` (${[...nomeLinha.values()].join(", ")})` : ""}.`);
+    }
+    const linhaDaPagina = (pg) => {
+      if (!cLinha) return null;
+      const v = props[cLinha].type === "relation" ? (pg.properties[cLinha]?.relation || []).map((r) => nomeLinha.get(r.id)).filter(Boolean) : prop(pg, cLinha);
+      const t = texto(v); // o site já escreve "Linha" antes do nome: tira o prefixo se vier no título
+      return t ? t.replace(/^linha\s+(de\s+produto\s+)?/i, "").trim() || null : null;
+    };
     if (!cIni || !cFim) avisos.push(`Coluna "${!cIni ? COLUNAS.inicio : COLUNAS.fim}" não encontrada: o cronograma (Gantt) fica sem essas datas. Colunas com data na base: ${Object.keys(props).filter((n) => /DATA|INICIO|ENTREGA|PRAZO/i.test(semAcento(n))).join(", ")}`);
     const ehCoor = (pg) => String(prop(pg, COLUNAS.disciplina) || "").toUpperCase() === "COOR";
     // v4: colunas do processo legal atual (aceita pequenas diferenças de nome)
@@ -366,7 +386,7 @@ export default async (req) => {
         entrega: texto(prop(pg, COLUNAS.entrega)),
         pendencias: lista(prop(pg, COLUNAS.pendencias)),
         requisitos: checklistDe(pg),
-        linha: cLinha ? texto(prop(pg, cLinha)) : null,
+        linha: linhaDaPagina(pg),
         cronograma: (() => { const per = periodo(pg, cIni, cFim); return per ? [{ etapa: texto(prop(pg, COLUNAS.etapa)), ...per }] : []; })(),
         disciplinas: [],
         legal: [],

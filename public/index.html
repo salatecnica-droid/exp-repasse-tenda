@@ -876,6 +876,10 @@ a.gn-row:hover .gn-txt b{text-decoration:underline;text-decoration-color:var(--c
 .rel .gn-scroll{overflow:visible}
 .rel .gn-hj{display:none}
 .rel-doc{font-size:12px;font-weight:600;color:var(--ink-2)}
+.boas .par:has(.largo){align-items:flex-start}
+.boas .lg-cli.um.largo{margin-top:-13.5px}.boas .par:has(.largo) .vezes{line-height:41px}
+@media (max-width:700px){.boas .lg-cli.um.largo{height:32px;margin-top:-.7px}.boas .par:has(.largo) .vezes{line-height:35px;font-size:24px}.boas .par:has(.largo){gap:10px}.sobre .arte.alto{height:420px}}
+.rodape-ia{margin:28px 0 0;padding:14px 16px;text-align:center;font-size:12px;color:var(--muted)}
 @media print{
   body.imprimindo > :not(#relatorio){display:none!important}
   body.imprimindo{background:#fff!important}
@@ -912,7 +916,7 @@ a.gn-row:hover .gn-txt b{text-decoration:underline;text-decoration-color:var(--c
 <div id="relatorio" aria-hidden="true"></div>
 <script>
 // ====== Cliente deste site (o mesmo código serve a todos os clientes da EXP) ======
-const CFG = {"id": "tenda", "nome": "Tenda", "titulo": "Repasse Tenda", "busca": "Buscar projeto…", "clientes": ["Tenda"], "analistas": false, "siglas": {"EX": "PE"}, "etapas": {"EP": "Estudo preliminar", "PL": "Projeto legal", "EX": "Projeto executivo", "LO": "Liberado para obra"}, "checklist": {"grupoDe": {"AP": "EP"}, "siglas": {"EP": "EP", "PB": "PB", "EX": "PE"}, "nomes": {"EP": "Estudo preliminar", "PB": "Projeto básico", "EX": "Projeto executivo", "PL": "Projeto legal"}}, "logos": "<span class=\"lg-cli um\"><img src=\"logo-tenda.png\" alt=\"Tenda\"></span>", "corLinha": "#ED1D26", "linhas": [], "sobre": {"fundo": "skyline-fundo.jpg", "predio": "skyline-recorte.webp", "pos": "57% center", "alt": "Skyline com empreendimentos projetados pela EXP"}, "dna": "Tenda", "fluxo": ["EP", "PL", "EX", "LO"], "etapaAlias": {"AP": "EX", "PB": "EX", "PE": "EX", "LIBERADO": "LO", "LIBERADO PARA OBRA": "LO"}, "posEtapa": {"PL": 1, "LO": 4}, "soIncendioSoPL": true, "focoLegal": true, "legal": ["INC"], "abaLegal": true, "legalCoord": ["INC"], "legalCompleto": true};
+const CFG = {"id": "tenda", "nome": "Tenda", "titulo": "Repasse Tenda", "busca": "Buscar projeto…", "clientes": ["Tenda"], "analistas": false, "siglas": {"EX": "PE"}, "etapas": {"EP": "Estudo preliminar", "PL": "Projeto legal", "EX": "Projeto executivo", "LO": "Liberado para obra"}, "checklist": {"grupoDe": {"AP": "EP"}, "siglas": {"EP": "EP", "PB": "PB", "EX": "PE"}, "nomes": {"EP": "Estudo preliminar", "PB": "Projeto básico", "EX": "Projeto executivo", "PL": "Projeto legal"}}, "logos": "<span class=\"lg-cli um\"><img src=\"logo-tenda.png\" alt=\"Tenda\"></span>", "corLinha": "#ED1D26", "linhas": [], "sobre": {"fundo": "skyline-fundo.jpg", "predio": "skyline-recorte.webp", "pos": "57% center", "alt": "Skyline com empreendimentos projetados pela EXP"}, "dna": "Tenda", "fluxo": ["EP", "PL", "EX", "LO"], "etapaAlias": {"AP": "EX", "PB": "EX", "PE": "EX", "LIBERADO": "LO", "LIBERADO PARA OBRA": "LO"}, "posEtapa": {"PL": 1, "LO": 4}, "soIncendioSoPL": true, "focoLegal": true, "legal": ["INC"], "abaLegal": true, "legalCoord": ["INC"], "legalCompleto": true, "ambas": ["DAMAS VILLE 01", "DAMAS VILLE 02"]};
 // v3: projetos com várias disciplinas ficam na aba Coordenação; projetos só de Incêndio ficam na aba Legalização (abaLegal)
 // legalCoord: tipos de legalização mostrados na Coordenação (Tenda: só Incêndio; sem a opção, Incêndio e Elétrico, e Infraestrutura se algum projeto tiver)
 const COM_ANA = !!CFG.analistas;
@@ -1052,10 +1056,12 @@ const ehLegal = (p) => !!CFG.abaLegal && soIncendio(p);
 const grupoProj = (p) => (ehLegal(p) ? "legalizacao" : "coordenacao");
 const nomeGrupo = (p) => (ehLegal(p) ? "Legalização" : "Coordenação");
 const projsCoord = () => base().filter((p) => !ehLegal(p));
-// Damas Ville 01 e 02 aparecem nas duas frentes: mantêm a página, as etapas, as disciplinas e os indicadores da Coordenação e também entram na lista da Legalização
-const EM_AMBAS = /^DAMAS\s*VILLE\s*0?[12]\b/;
-const naLegal = (p) => ehLegal(p) || (!!CFG.abaLegal && EM_AMBAS.test(norm(p.nome).replace(/\s+/g, " ")));
+// Projetos nas duas frentes (CFG.ambas, ex.: Tenda: Damas Ville 01 e 02): mantêm página, etapas e indicadores da Coordenação e também entram na lista da Legalização
+const AMBAS = (CFG.ambas || []).map((n) => norm(n).replace(/\s+/g, " "));
+const naLegal = (p) => ehLegal(p) || (!!CFG.abaLegal && AMBAS.includes(norm(p.nome).replace(/\s+/g, " ")));
 const projsLegal = () => base().filter(naLegal);
+// Etapa na Legalização vem do cartão de Incêndio (não do cartão mãe): EP até pedirem o protocolo; depois disso, sempre PL
+const etapaLegal = (p) => { const inc = p.disciplinas.find((d) => norm(d.sigla) === "INC"); const e = norm((inc && inc.etapa) || p.etapa); return !e || e === "EP" ? (e || p.etapa) : "PL"; };
 // Status legal do Incêndio, como chave (APROVADO, PROTOCOLADO...) para contar e filtrar
 const legKey = (s) => { const k = norm(s), kk = LEGAL_ALIAS[k] || k; return LEGAL[kk] ? kk : "OUTRO"; };
 const LEG_ORD = LEG_ORD_CFG || ["EM PRODUCAO", "AGUARDANDO", "PROTOCOLADO", "APROVADO", "PARADO", "NAO SE APLICA", "OUTRO"];
@@ -1109,7 +1115,8 @@ let acesso = "gestao"; // "gestao" = vê tudo; id de analista = vê só os proje
 const abertas = new Set(); // pastas de analista abertas na barra lateral
 const anaDe = (id) => ANAS.find((a) => a.id === id) || { id: id || "sem", nome: id ? id : "Sem analista" };
 const base = () => PROJS.filter((p) => acesso === "gestao" || p.analista === acesso);
-const visivel = (p) => (filtro === "all" || norm(p.etapa) === filtro) && (!busca || norm([p.js, p.nome, p.cliente, linhaDe(p), COM_ANA ? anaDe(p.analista).nome : "", etapa(p.etapa).nome, sig(norm(p.etapa))].join(" ")).includes(busca));
+const visivel = (p, e = p.etapa) => (filtro === "all" || norm(e) === filtro) && (!busca || norm([p.js, p.nome, p.cliente, linhaDe(p), COM_ANA ? anaDe(p.analista).nome : "", etapa(p.etapa).nome, sig(norm(p.etapa))].join(" ")).includes(busca));
+const visivelL = (p) => visivel(p, etapaLegal(p)); // na Legalização, o filtro de etapa usa a etapa do cartão de Incêndio
 const VARIOS_CLIENTES = () => new Set(PROJS.map((p) => p.cliente).filter(Boolean)).size > 1;
 // Linha de apoio sob o nome do projeto: analista (se houver), cliente (se o site tiver mais de um) ou linha de produto
 const subProj = (p, comAna = COM_ANA) => [comAna ? anaDe(p.analista).nome : "", VARIOS_CLIENTES() ? p.cliente : linhaDe(p) ? "Linha " + linhaDe(p) : ""].filter(Boolean).map(esc).join(" · ");
@@ -1131,7 +1138,7 @@ const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 function proximas(projs, dias = 14) {
   return projs.filter((p) => !ehLegal(p)).flatMap((p) => p.disciplinas.filter((d) => norm(d.status) !== "POSTADO" && d.entrega && diaN(d.entrega) <= dias).map((d) => ({ p, d }))).sort((a, b) => a.d.entrega.localeCompare(b.d.entrega));
 }
-function blocoProximas(projs, comAnalista) {
+function blocoProximas(projs, comAnalista, etapaNome) { // etapaNome: aba de etapa aberta (entregasPorEtapa)
   const itens = proximas(projs), grupos = {};
   itens.forEach((it) => (grupos[it.d.entrega] = grupos[it.d.entrega] || []).push(it));
   const dias = Object.keys(grupos).sort();
@@ -1144,7 +1151,7 @@ function blocoProximas(projs, comAnalista) {
     }).join("");
   }).join("");
   const atr = itens.filter((it) => diaN(it.d.entrega) < 0).length;
-  return `<section class="card bloco"><header><div><p class="eyebrow">Próximas 2 semanas</p><h2 class="t">Próximas entregas</h2></div><small>${itens.length - atr} programada${itens.length - atr === 1 ? "" : "s"}${atr ? ` · <b style="color:#B4541A">${atr} atrasada${atr > 1 ? "s" : ""}</b>` : ""}</small></header>
+  return `<section class="card bloco"><header><div><p class="eyebrow">Próximas 2 semanas${etapaNome ? " · " + etapaNome : ""}</p><h2 class="t">Próximas entregas</h2></div><small>${itens.length - atr} programada${itens.length - atr === 1 ? "" : "s"}${atr ? ` · <b style="color:#B4541A">${atr} atrasada${atr > 1 ? "s" : ""}</b>` : ""}</small></header>
 <div class="lista-ent">${corpo || '<p class="vazio">Nenhuma entrega programada nas próximas 2 semanas.</p>'}</div></section>`;
 }
 
@@ -1192,7 +1199,7 @@ ${nLegal ? `<p class="nota ponte">${icoLegal}<span>${nLegal} projeto${nLegal ===
   </div>
   ${asterisco ? '<p class="nota"><b>*</b> Projeto com disciplinas em datas diferentes: mostrada a data da etapa global. Ver a página do projeto.</p>' : ""}
 </section>
-${blocoProximas(doGrupo, !a)}
+${CFG.entregasPorEtapa && filtro !== "all" ? blocoProximas(lista, !a, ETAPAS[filtro].nome) : blocoProximas(doGrupo, !a)}
 </section>`;
 }
 
@@ -1211,7 +1218,7 @@ function blocoRetornos(ps, limite = 8) {
   ${it.length > limite ? `<p class="nota">e mais ${it.length - limite}.</p>` : ""}</section>`;
 }
 function pgLegal() {
-  const todos = projsLegal(), doGrupo = todos.filter(visivel), cont = contLegal(doGrupo);
+  const todos = projsLegal(), doGrupo = todos.filter(visivelL), cont = contLegal(doGrupo);
   const ks = LEG_ORD.filter((k) => cont[k] || LEG_RESUMO.includes(k)).concat(cont.SEM ? ["SEM"] : []);
   const tiles = ks.map((k) => `<button class="etapa-t lg" style="--c:${corLeg(k)}" data-fl="${k}" aria-pressed="${filtroLeg === k}"><b class="num">${cont[k] || 0}</b><span>${rotLeg(k)}</span></button>`).join("");
   const pos = (p) => { const i = LEG_ORD.indexOf(kLegal(p)); return i < 0 ? 99 : i; };
@@ -1226,7 +1233,7 @@ function pgLegal() {
     const nP = l ? l.protocolos || 0 : 0;
     return `<a class="linha lgl" href="#${slug(p)}">
 <div class="pj"><b>${nomeHtml(p)}</b><small>${subProj(p, false)}</small></div>
-<div class="cel c"><span class="lbl">Etapa</span>${etq(p.etapa)}</div>
+<div class="cel c"><span class="lbl">Etapa</span>${etq(etapaLegal(p))}</div>
 <div class="cel c"><span class="lbl">Legalização</span>${l ? pill(stLegal(l.status)) : '<span class="pill o">Sem cartão</span>'}</div>
 <div class="cel c num"><span class="lbl">Protocolo atual</span>${prot}</div>
 <div class="cel c num"><span class="lbl">Previsão de retorno</span>${ret}</div>
@@ -1392,7 +1399,7 @@ function blocoHistorico(p, l) {
 }
 // Projeto só de Incêndio (v3): só etapas e legalização; sem disciplinas, entregas, pendências nem cronograma
 function pgProjetoLegal(p) {
-  const FL = fluxoDe(p), fim = finalizado(p), idx = fim ? FL.length : FL.indexOf(norm(p.etapa));
+  const FL = fluxoDe(p), fim = finalizado(p), idx = fim ? FL.length : FL.indexOf(norm(ehLegal(p) ? etapaLegal(p) : p.etapa));
   const passos = FL.map((k, i) => `<div class="passo ${i < idx ? "feito" : i === idx ? "atual" : ""}"><span class="bola">${i < idx ? "✓" : sig(k)}</span><div><b>${ETAPAS[k].nome}</b><br><small>${i < idx ? "Concluída" : i === idx ? "Etapa atual" : "Próxima"}</small></div></div>`).join("");
   const l = legInc(p), k = l ? legKey(l.status) : "SEM";
   const TXT = { ...LEGAL_TXT, "EM PRODUCAO": "O projeto legal está em elaboração pela EXP.", PROTOCOLADO: "O projeto foi entregue ao órgão e está em análise.", APROVADO: "O projeto foi aprovado pelo órgão.", SEM: "Ainda não há cartão de legalização no Notion.", OUTRO: "" };
@@ -1410,12 +1417,12 @@ function pgProjetoLegal(p) {
 <nav class="trilha" aria-label="Você está em">${acesso === "gestao" ? `<a href="#legalizacao">Legalização</a><span>›</span>` : ""}<span>Projeto legal de Incêndio</span></nav>
 <header class="cabeca">
   <h1>${nomeHtml(p)}</h1>${btnPdf(p)}
-  <div class="meta">${linhaTag(p)}<span>Legalização ${l ? pill(stLegal(l.status)) : '<span class="pill o">Sem cartão</span>'}</span><span>Etapa ${etq(p.etapa)} <b>${esc(etapa(p.etapa).nome)}</b></span></div>
+  <div class="meta">${linhaTag(p)}<span>Legalização ${l ? pill(stLegal(l.status)) : '<span class="pill o">Sem cartão</span>'}</span><span>Etapa ${etq(etapaLegal(p))} <b>${esc(etapa(etapaLegal(p)).nome)}</b></span></div>
 </header>
 <div class="card fluxo" aria-label="Fluxo de etapas" style="--n:${FL.length}">${passos}</div>
 <section class="card bloco legp"><header><div><p class="eyebrow">Incêndio</p><h2 class="t">Legalização</h2></div></header>
   <p class="legp-t">${TXT[k] || ""}</p>
-  <dl class="legp-d"><div><dt>Etapa</dt><dd>${etq(p.etapa)} <span class="legp-n">${esc(etapa(p.etapa).nome)}</span></dd></div><div><dt>Status</dt><dd>${l ? pill(stLegal(l.status)) : '<span class="pill o">Sem cartão</span>'}</dd></div></dl>
+  <dl class="legp-d"><div><dt>Etapa</dt><dd>${etq(etapaLegal(p))} <span class="legp-n">${esc(etapa(etapaLegal(p)).nome)}</span></dd></div><div><dt>Status</dt><dd>${l ? pill(stLegal(l.status)) : '<span class="pill o">Sem cartão</span>'}</dd></div></dl>
 </section>
 ${blocoHistorico(p, l)}
 <nav class="pager" aria-label="Outros projetos">${ant ? `<a href="#${slug(ant)}"><small>← Projeto anterior</small><b>${nomeHtml(ant)}</b></a>` : ""}${prx ? `<a class="prox" href="#${slug(prx)}"><small>Próximo projeto →</small><b>${nomeHtml(prx)}</b></a>` : ""}</nav>
@@ -1423,7 +1430,7 @@ ${blocoHistorico(p, l)}
 }
 function pgProjeto(p, sub) {
   if (ehLegal(p)) return pgProjetoLegal(p);
-  const FL = fluxoDe(p), fim = finalizado(p), idx = fim ? FL.length : FL.indexOf(norm(p.etapa));
+  const FL = fluxoDe(p), fim = finalizado(p), idx = fim ? FL.length : FL.indexOf(norm(ehLegal(p) ? etapaLegal(p) : p.etapa));
   const passos = FL.map((k, i) => `<div class="passo ${i < idx ? "feito" : i === idx ? "atual" : ""}"><span class="bola">${i < idx ? "✓" : sig(k)}</span><div><b>${ETAPAS[k].nome}</b><br><small>${i < idx ? "Concluída" : i === idx ? "Etapa atual" : "Próxima"}</small></div></div>`).join("");
   const ds = ordenarDisc(p.disciplinas);
   const linhas = ds.map((d) => {
@@ -1484,7 +1491,7 @@ function pgSobre() {
   return `<section class="view">
 <div class="card sobre">
   ${CFG.sobre.trelica ? `<div class="arte trel"><img src="trelica.png" alt=""></div>` // sem render: X treliçado da EXP, como na v1
-    : `<div class="arte${CFG.sobre.equipe ? " equipe" : ""}" style="--pos:${CFG.sobre.pos || "right bottom"}"><img class="fundo" src="${CFG.sobre.fundo}" alt=""><img class="predio" src="${CFG.sobre.predio}" alt="${esc(CFG.sobre.alt)}"></div>`}
+    : `<div class="arte${CFG.sobre.equipe ? " equipe" : ""}${CFG.sobre.altoCel ? " alto" : ""}" style="--pos:${CFG.sobre.pos || "right bottom"}"><img class="fundo" src="${CFG.sobre.fundo}" alt=""><img class="predio" src="${CFG.sobre.predio}" alt="${esc(CFG.sobre.alt)}"></div>`}
   <div class="txt">
     <div class="missao"><h1>Missão</h1><p>${esc(MISSAO)}</p></div>
     <div class="numeros">${NUMEROS_EXP.map(([n, t]) => `<div><b class="num">${n}</b><span>${t}</span></div>`).join("")}</div>
@@ -1655,7 +1662,7 @@ function resumoLegal(p) {
   const ret = l && l.retorno && k === "PROTOCOLADO" ? ` Retorno previsto em ${data(l.retorno)} (${quandoTxt(l.retorno)}).` : "";
   const prot = l && l.protocolo ? `<br>Protocolo atual: ${data(l.protocolo)}${l.protocolos > 1 ? ` (${l.protocolos}º protocolo)` : ""}.` : "";
   const apr = l && l.aprovacao ? `<br>Aprovado em ${data(l.aprovacao)}.` : "";
-  return `<b>${lnk(p)}</b> é um projeto legal de Incêndio, em <b>${sig(norm(p.etapa))} · ${esc(etapa(p.etapa).nome)}</b>.<br>Legalização: <b>${esc(rotLeg(k).toLowerCase())}</b>.${ret}${prot}${apr}`;
+  return `<b>${lnk(p)}</b> é um projeto legal de Incêndio, em <b>${sig(norm(etapaLegal(p)))} · ${esc(etapa(etapaLegal(p)).nome)}</b>.<br>Legalização: <b>${esc(rotLeg(k).toLowerCase())}</b>.${ret}${prot}${apr}`;
 }
 function resumoProjeto(p) {
   if (ehLegal(p)) return resumoLegal(p);
@@ -1835,8 +1842,8 @@ function cardResumoLegal(ps) {
 function pgIndicadores(a, vista) {
   const legal = !a && CFG.abaLegal && vista === "legalizacao";
   const sep = !a && CFG.abaLegal;
-  const ps = base().filter((p) => (!a || p.analista === a.id) && visivel(p) && (!sep || (legal ? naLegal(p) : !ehLegal(p))));
-  const nC = sep ? projsCoord().filter(visivel).length : 0, nL = sep ? projsLegal().filter(visivel).length : 0;
+  const ps = base().filter((p) => (!a || p.analista === a.id) && (legal ? visivelL(p) : visivel(p)) && (!sep || (legal ? naLegal(p) : !ehLegal(p))));
+  const nC = sep ? projsCoord().filter(visivel).length : 0, nL = sep ? projsLegal().filter(visivelL).length : 0;
   const seg = sep ? `<nav class="seg" aria-label="Indicadores de"><a href="#indicadores"${legal ? "" : ' aria-current="page"'}>${icoCoord}Coordenação <small class="num">${nC}</small></a><a href="#indicadores/legalizacao"${legal ? ' aria-current="page"' : ""}>${icoLegal}Legalização <small class="num">${nL}</small></a></nav>` : "";
   const cab = a ? `<nav class="trilha" aria-label="Você está em"><a href="#coordenacao">Coordenação</a><span>›</span><span>Analistas</span></nav>
 <header class="cab-ana"><h1>${icoPasta}${esc(a.nome)}</h1><div class="meta"><span>Analista · ${ps.length} projeto${ps.length === 1 ? "" : "s"}</span></div></header>${subAbas("a-" + a.id, "indicadores")}`
@@ -1950,7 +1957,7 @@ function montarMenu() {
   $("#chips").innerHTML = [["all", "Todas"], ...FLUXO.map((k) => [k, sig(k)])].map(([k, t]) => `<button data-f="${k}" aria-pressed="${filtro === k}" ${k !== "all" ? `title="${ETAPAS[k].nome}"` : ""}>${k !== "all" ? `<i style="background:${ETAPAS[k].cor}"></i>` : ""}${t}</button>`).join("");
   const r = rota(), lista = base().filter(visivel);
   if (r.p) abertas.add(r.p.analista); if (r.a) abertas.add(r.a.id); if (quem() && quem() !== "todos" && !montarMenu.feito) { abertas.add(quem()); montarMenu.feito = true; } if (acesso !== "gestao") abertas.add(acesso);
-  const item = (p) => `<li><a href="#${slug(p)}" data-r="${slug(p)}"><span class="nm"><span class="pn">${esc(rotulo(p).join(" · "))}</span><small>${[subProj(p, false), esc(etapa(p.etapa).nome)].filter(Boolean).join(" · ")}</small></span><em class="tag" style="background:${etapa(p.etapa).cor}">${esc(sig(norm(p.etapa)) || "—")}</em></a></li>`;
+  const item = (p, e = p.etapa) => `<li><a href="#${slug(p)}" data-r="${slug(p)}"><span class="nm"><span class="pn">${esc(rotulo(p).join(" · "))}</span><small>${[subProj(p, false), esc(etapa(e).nome)].filter(Boolean).join(" · ")}</small></span><em class="tag" style="background:${etapa(e).cor}">${esc(sig(norm(e)) || "—")}</em></a></li>`;
   const ids = [...new Set(base().map((p) => p.analista))];
   const pastas = !COM_ANA ? lista.filter((p) => !CFG.abaLegal || !ehLegal(p)).map(item).join("") : ANAS.filter((a) => ids.includes(a.id)).map((a) => {
     const ps = lista.filter((p) => p.analista === a.id); if (!ps.length) return "";
@@ -1961,9 +1968,9 @@ function montarMenu() {
 ${(() => {
   const nPl = (n) => `${n} projeto${n === 1 ? "" : "s"}`;
   if (!CFG.abaLegal || COM_ANA) return `<h3><span>${!COM_ANA ? "Projetos" : acesso === "gestao" ? "Analistas" : "Meus projetos"}</span><span class="num">${nPl(lista.length)}</span></h3><ul>${pastas || '<li class="empty">Nenhum projeto encontrado.</li>'}</ul>`;
-  const lc = lista.filter((p) => !ehLegal(p)), ll = lista.filter(naLegal);
+  const lc = lista.filter((p) => !ehLegal(p)), ll = base().filter((p) => naLegal(p) && visivelL(p));
   return `<h3><a href="#coordenacao" class="h3a">Coordenação</a><span class="num">${nPl(lc.length)}</span></h3><ul>${pastas || '<li class="empty">Nenhum projeto encontrado.</li>'}</ul>
-<h3><a href="#legalizacao" class="h3a">Legalização</a><span class="num">${nPl(ll.length)}</span></h3><ul>${ll.map(item).join("") || '<li class="empty">Nenhum projeto encontrado.</li>'}</ul>`;
+<h3><a href="#legalizacao" class="h3a">Legalização</a><span class="num">${nPl(ll.length)}</span></h3><ul>${ll.map((p) => item(p, etapaLegal(p))).join("") || '<li class="empty">Nenhum projeto encontrado.</li>'}</ul>`;
 })()}
 <h3><span>EXP BR</span></h3><ul><li><a href="#sobre" data-r="sobre">${icoSobre}<span class="nm"><span>Sobre a EXP</span></span></a></li></ul>`;
   marcarAtual();
@@ -1991,6 +1998,7 @@ function relatorioProjeto(p) {
 <p class="rel-sec">01 / ${lg ? "Legalização" : "Coordenação"}</p>
 ${coord}
 ${ind ? `<p class="rel-sec">02 / Indicadores</p><div class="parte2 view">${ind}</div>` : ""}
+${CFG.rodape ? `<p class="rodape-ia">${esc(CFG.rodape)}</p>` : ""}
 </article>`;
 }
 let pdfRestaura = null;
@@ -2020,6 +2028,7 @@ async function exportarPDF(id, botao) {
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-pdf]"); if (b) exportarPDF(b.dataset.pdf, b); });
 
+if (CFG.rodape) $("#conteudo").insertAdjacentHTML("afterend", `<footer class="rodape-ia">${esc(CFG.rodape)}</footer>`); // rodapé fixo em todas as páginas
 // ====== Rotas ======
 function rota() {
   const [h, subRaw] = decodeURIComponent(location.hash.slice(1)).toLowerCase().split("/");
@@ -2093,7 +2102,7 @@ function buscaMobile() {
   // Início, Sobre e páginas de projeto: mostra os projetos encontrados logo abaixo
   if (!busca) { lista.innerHTML = ""; return; }
   const ps = base().filter(visivel).slice(0, 8);
-  lista.innerHTML = ps.length ? ps.map((p) => `<a href="#${slug(p)}" data-fechabusca><b>${esc(p.nome)}</b><small>${nomeGrupo(p)} · ${esc(etapa(p.etapa).nome)}</small></a>`).join("") : '<p class="vazio">Nenhum projeto encontrado.</p>';
+  lista.innerHTML = ps.length ? ps.map((p) => `<a href="#${slug(p)}" data-fechabusca><b>${esc(p.nome)}</b><small>${nomeGrupo(p)} · ${esc(etapa(ehLegal(p) ? etapaLegal(p) : p.etapa).nome)}</small></a>`).join("") : '<p class="vazio">Nenhum projeto encontrado.</p>';
 }
 function fecharBusca() { $("#buscaM").hidden = true; $("#buscaBtn").setAttribute("aria-expanded", "false"); $("#qm").value = ""; $("#buscaRes").innerHTML = ""; if (busca) { busca = ""; if ($("#q")) $("#q").value = ""; render(true); } }
 $("#buscaBtn").onclick = () => { const m = $("#buscaM"); if (!m.hidden) { fecharBusca(); return; } m.hidden = false; $("#buscaBtn").setAttribute("aria-expanded", "true"); buscaMobile(); $("#qm").focus(); };
